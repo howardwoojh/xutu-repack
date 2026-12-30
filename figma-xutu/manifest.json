@@ -1,0 +1,9 @@
+{
+  "name": "续途 App 设计稿导入",
+  "id": "xutu-app-screens-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

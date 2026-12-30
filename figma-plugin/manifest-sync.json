@@ -1,0 +1,14 @@
+{
+  "name": "RE:PACK 1:1 App Sync",
+  "id": "repack-one-to-one-sync-local-v1",
+  "api": "1.0.0",
+  "main": "code.sync.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "menu": [
+    { "name": "Sync current app to editable Figma", "command": "sync" },
+    { "name": "Refresh 1:1 screens only", "command": "phase5" },
+    { "name": "Audit RE:PACK resources", "command": "audit" }
+  ],
+  "networkAccess": { "allowedDomains": ["none"] }
+}

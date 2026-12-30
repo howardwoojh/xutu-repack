@@ -1,0 +1,37 @@
+{
+  "name": "repack",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:portable": "tsc --noEmit && node scripts/build-portable.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "figma:capture": "node scripts/export-figma-blueprints.mjs",
+    "figma:build": "node scripts/build-figma-plugin.mjs",
+    "figma:sync:prepare": "npm run figma:capture && npm run figma:build"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
+    "lucide-react": "^1.96.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

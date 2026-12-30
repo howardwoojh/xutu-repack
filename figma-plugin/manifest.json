@@ -1,0 +1,31 @@
+{
+  "name": "RE:PACK Design System Builder",
+  "id": "repack-design-system-builder-local",
+  "api": "1.0.0",
+  "main": "code.all-editable.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "menu": [
+    { "name": "Sync current app to editable Figma", "command": "sync" },
+    { "name": "Refresh 1:1 screens only", "command": "phase5" },
+    { "name": "Create clean exact 1:1 screens", "command": "phase6" },
+    { "name": "Unlock exact references for editing", "command": "phase7" },
+    { "name": "Remove screenshot overlays (editable only)", "command": "phase8" },
+    { "name": "Make all native layers editable", "command": "phase9" },
+    { "name": "Rebuild structured editable Home", "command": "phase10" },
+    { "name": "Rebuild all structured editable screens", "command": "phase11" },
+    { "name": "Convert all screens to free-edit Frames", "command": "phase12" },
+    { "name": "Focus Home screen", "command": "focus-home" },
+    { "name": "Audit structured Home text", "command": "focus-logo" },
+    { "name": "Focus Map screen", "command": "focus-map" },
+    { "name": "Focus Scan screen", "command": "focus-scan" },
+    { "name": "Focus Deposit screen", "command": "focus-deposit" },
+    { "name": "Focus Profile screen", "command": "focus-profile" },
+    { "name": "Open control panel", "command": "panel" },
+    { "name": "Audit RE:PACK resources", "command": "audit" }
+  ],
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

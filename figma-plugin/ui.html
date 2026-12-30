@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f2f7fb; color: #112b4a; }
+      main { padding: 20px; }
+      .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+      .mark { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: white; background: #122f52; font-weight: 800; }
+      h1 { margin: 0; font-size: 18px; line-height: 24px; }
+      p { margin: 4px 0 0; color: #5b6f87; font-size: 12px; line-height: 18px; }
+      .stack { display: grid; gap: 10px; }
+      button { width: 100%; border: 0; border-radius: 14px; padding: 13px 14px; text-align: left; font: inherit; font-weight: 650; cursor: pointer; }
+      button.primary { color: white; background: #2f74bd; }
+      button.secondary { color: #112b4a; background: white; border: 1px solid #dbe5ef; }
+      button:disabled { opacity: .45; cursor: default; }
+      .status { min-height: 108px; margin-top: 14px; padding: 12px; border: 1px solid #dbe5ef; border-radius: 14px; background: white; white-space: pre-wrap; font: 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace; overflow: auto; }
+      .note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #dcecf9; color: #1d426b; font-size: 11px; line-height: 16px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <div class="mark">R</div>
+        <div><h1>RE:PACK Builder</h1><p>Renew 文件专用 · 可重复运行</p></div>
+      </div>
+      <div class="stack">
+        <button class="primary" data-action="phase1">Phase 1 · 创建变量与样式</button>
+        <button class="secondary" data-action="inspect">检查当前 RE:PACK 资源</button>
+        <button class="secondary" data-action="phase2">Phase 2 · 创建 Foundations 文档</button>
+        <button class="secondary" data-action="phase3">Phase 3 · 创建可编辑组件</button>
+        <button class="secondary" data-action="phase4">Phase 4 · 创建完整 App 页面</button>
+      </div>
+      <div id="status" class="status">等待操作…</div>
+      <div class="note">不会删除或覆盖 Renew 中现有页面。所有新资源使用 “RE:PACK /” 命名空间。</div>
+    </main>
+    <script>
+      const status = document.getElementById('status');
+      document.querySelectorAll('[data-action]').forEach((button) => {
+        button.addEventListener('click', () => {
+          status.textContent = '正在执行…';
+          parent.postMessage({ pluginMessage: { type: button.dataset.action } }, '*');
+        });
+      });
+      onmessage = (event) => {
+        const message = event.data.pluginMessage;
+        if (!message) return;
+        status.textContent = message.ok
+          ? `${message.title}\n${JSON.stringify(message.data, null, 2)}`
+          : `执行失败\n${message.error}`;
+      };
+    </script>
+  </body>
+</html>

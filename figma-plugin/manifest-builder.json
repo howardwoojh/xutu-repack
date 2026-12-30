@@ -1,0 +1,19 @@
+{
+  "name": "RE:PACK Builder Commands",
+  "id": "repack-builder-commands-local-v2",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "menu": [
+    { "name": "Open control panel", "command": "panel" },
+    { "separator": true },
+    { "name": "Phase 1 · Foundations tokens", "command": "phase1" },
+    { "name": "Phase 2 · Documentation pages", "command": "phase2" },
+    { "name": "Audit RE:PACK resources", "command": "audit" }
+  ],
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

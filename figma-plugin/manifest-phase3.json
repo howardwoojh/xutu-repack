@@ -1,0 +1,12 @@
+{
+  "name": "RE:PACK Phase 3 Runner",
+  "id": "repack-phase3-runner-local-v3",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "menu": [
+    { "name": "Create editable components", "command": "phase3" }
+  ],
+  "networkAccess": { "allowedDomains": ["none"] }
+}

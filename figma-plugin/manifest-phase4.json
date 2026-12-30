@@ -1,0 +1,12 @@
+{
+  "name": "RE:PACK Phase 4 Runner",
+  "id": "repack-phase4-runner-local-v4",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "menu": [
+    { "name": "Create full editable app screens", "command": "phase4" }
+  ],
+  "networkAccess": { "allowedDomains": ["none"] }
+}
