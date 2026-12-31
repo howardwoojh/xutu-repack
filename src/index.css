@@ -137,8 +137,18 @@
     height: 100%;
   }
 
+  @supports (height: 100dvh) {
+    html,
+    body,
+    #root {
+      height: 100dvh;
+    }
+  }
+
   body {
     margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
     background: #d9e3ec;
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -151,6 +161,11 @@
     cursor: pointer;
     font: inherit;
     color: inherit;
+    touch-action: manipulation;
+  }
+
+  a {
+    touch-action: manipulation;
   }
   button:disabled {
     cursor: not-allowed;
@@ -185,9 +200,25 @@
 
   .no-scrollbar {
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* iOS Safari 会在输入框字号低于 16px 时自动放大页面。只在手机端提升可输入控件，
+   单选、复选和滑杆保持原尺寸。 */
+@media (max-width: 639px) {
+  input:not([type='radio']):not([type='checkbox']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  #phone {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
   }
 }
 

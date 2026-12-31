@@ -20,7 +20,7 @@ export function Scroll({ children, className }: { children: ReactNode; className
 }
 
 export function Footer({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('shrink-0 px-5 pt-3 pb-5', className)}>{children}</div>
+  return <div className={cx('shrink-0 px-5 pt-3', className)} style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>{children}</div>
 }
 
 export function IconBtn({
@@ -569,7 +569,7 @@ export function Sheet({ open, onClose, children, tone = 'light', dismissable = t
   return createPortal(
     <div className="pointer-events-auto absolute inset-0 z-40 flex flex-col justify-end">
       <button type="button" aria-label="关闭" className="animate-fade absolute inset-0 bg-ink/45" onClick={dismissable ? onClose : undefined} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="操作面板" tabIndex={-1} className={cx('animate-sheet relative max-h-[88%] overflow-y-auto rounded-t-[28px] px-5 pt-3 pb-6 outline-none', tone === 'dark' ? 'bg-forest text-on-forest' : 'bg-card')}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="操作面板" tabIndex={-1} style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }} className={cx('animate-sheet relative max-h-[88%] overflow-y-auto rounded-t-[28px] px-5 pt-3 outline-none', tone === 'dark' ? 'bg-forest text-on-forest' : 'bg-card')}>
         <div className={cx('mx-auto mb-4 h-1 w-10 rounded-full', tone === 'dark' ? 'bg-forest-3' : 'bg-line')} />
         {children}
       </div>

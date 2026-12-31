@@ -78,7 +78,7 @@ export function Biz() {
         <View go={go} />
       </main>
 
-      <nav aria-label={`${ROLES.find((r) => r.id === role)!.label}导航`} className="flex shrink-0 border-t border-xt-line bg-white px-2 pt-1.5 pb-3">
+      <nav aria-label={`${ROLES.find((r) => r.id === role)!.label}导航`} style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} className="flex shrink-0 border-t border-xt-line bg-white px-2 pt-1.5">
         {tabs.map((t) => {
           const on = t.id === tab.id
           return (

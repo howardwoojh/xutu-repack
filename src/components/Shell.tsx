@@ -16,34 +16,36 @@ const TAB_ROUTES = ['/', '/map', '/rewards', '/profile']
 /**
  * 手机外框顶部的状态栏。正中间的续途标志是用户点名要的：在任何一页点它，直接回到主页面
  * （身份选择页 `/identity`；用户说的“主页面”一直指这一页，各身份自己的首页叫“主页”）。
- * 状态栏只在电脑上的手机外框里显示；真手机上全屏时没有这一条，回主页面走首页左上角的 Logo。
+ * 电脑上的手机外框显示完整状态栏；真手机显示一条只保留标志的精简栏，避免重复伪造系统时间和电量。
  */
 function StatusBar({ dark }: { dark: boolean }) {
   return (
-    <div className={cx('relative hidden h-11 shrink-0 items-center justify-between px-8 text-[15px] font-medium sm:flex', dark ? 'bg-ink text-white' : 'bg-paper text-ink')}>
-      <span aria-hidden>9:41</span>
-      <Link
-        to="/identity"
-        aria-label="回到主页面"
-        title="回到主页面"
-        className={cx(
-          'absolute top-1/2 left-1/2 grid h-9 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition active:scale-95',
-          dark ? 'hover:bg-white/10' : 'hover:bg-mist',
-        )}
-      >
-        <LogoMark size={22} tone={dark ? 'light' : 'dark'} />
-      </Link>
-      <span className="flex items-center gap-1.5" aria-hidden>
-        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5" width="3" height="7" rx="1" /><rect x="10" y="2.5" width="3" height="9.5" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
-        <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" opacity="0.5" /><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor" stroke="none" /><path d="M24.5 4v4" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" /></svg>
-      </span>
+    <div className={cx('shrink-0', dark ? 'bg-ink text-white' : 'bg-paper text-ink')} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="relative flex h-11 items-center justify-center text-[15px] font-medium sm:justify-between sm:px-8">
+        <span className="hidden sm:inline" aria-hidden>9:41</span>
+        <Link
+          to="/identity"
+          aria-label="回到主页面"
+          title="回到主页面"
+          className={cx(
+            'absolute top-1/2 left-1/2 grid h-9 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full transition active:scale-95',
+            dark ? 'hover:bg-white/10' : 'hover:bg-mist',
+          )}
+        >
+          <LogoMark size={22} tone={dark ? 'light' : 'dark'} />
+        </Link>
+        <span className="hidden items-center gap-1.5 sm:flex" aria-hidden>
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5" width="3" height="7" rx="1" /><rect x="10" y="2.5" width="3" height="9.5" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" opacity="0.5" /><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor" stroke="none" /><path d="M24.5 4v4" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" /></svg>
+        </span>
+      </div>
     </div>
   )
 }
 
 function TabBar() {
   return (
-    <nav className="shrink-0 bg-paper px-4 pt-1 pb-4" aria-label="主导航">
+    <nav className="shrink-0 bg-paper px-4 pt-1" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }} aria-label="主导航">
       <div className="flex h-[68px] items-center rounded-full bg-ink px-2 shadow-float">
         {TABS.map((t) =>
           t.primary ? (

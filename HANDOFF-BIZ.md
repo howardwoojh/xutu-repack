@@ -59,7 +59,8 @@
 | `scripts/3d/render.py`、`public/3d/*.webp` | 全部袋子统一成用户的包装设计 `pack_bag_v4()`：旧的通用袋子和 v1、v2 两版模型已删，重新渲染了 21 张图（`bag` `bag-white` `pack-bag` `pack-track` `clean` `consumer` `bags` `return` `hero-home` `hero-merchant` `hero-courier` 和 10 张 `track-*`），文件名和尺寸不变，界面代码不用改 |
 | `src/components/ui.tsx` | `StationPill`：网点状态标签只写英文名（Available / Limited / Full / Closed），不再带中文 |
 | `src/components/Shell.tsx`、`src/pages/Home.tsx`、`src/components/ui.tsx`、`src/components/MapCanvas.tsx` | 用户点名的两处交互：首页左上角 Logo 加了链接，点了回身份选择页 `/identity`；全 App 往右滑返回上一页（`Shell.tsx` 新增 `useSwipeBack`，挂在 `#phone` 上）。`SlideBtn` 和可拖动的地图加了 `data-no-swipe`，在它们上面拖不算返回。规则见 `AGENTS.md` |
-| `src/components/Shell.tsx` | 状态栏正中间加了续途标志（`Link` 到 `/identity`），在任何一页点它直接回主页面（身份选择页）；用户点名的。只在电脑上的手机外框里显示 |
+| `src/components/Shell.tsx` | 状态栏正中间加了续途标志（`Link` 到 `/identity`），在任何一页点它直接回主页面（身份选择页）；电脑显示完整状态栏，真手机也显示只保留标志的精简栏 |
+| `index.html`、`src/index.css`、`Shell.tsx`、`ui.tsx`、`Biz.tsx` | iPhone 适配：刘海/灵动岛和 Home 指示条安全区、Safari 动态地址栏 `100dvh`、输入框防自动放大、滚动与触控优化；没有改页面信息结构 |
 | `src/main.tsx`、`src/App.tsx`、`src/pages/Onboarding.tsx`、`src/pages/Identity.tsx`，6 个脚本 | 用户点名的打开顺序：开场引导 → 选择身份 → 对应身份的主页。`main.tsx` 把空地址换成 `#/welcome`；`/welcome` 移到身份守卫外面，`RequireIdentity` 改为送到 `/welcome`；`Onboarding.tsx` 删掉演示账号那一页，「跳过」「开始使用」都去 `/identity`；`Identity.tsx` 点进入时一并记为已看过引导。`walk` `sizes` `ops-walk` `biz-walk` `figma/export` `export-figma-blueprints` 的进入步骤跟着改了 |
 | `src/pages/Profile.tsx` | 「我的」页「当前包装」卡改成和首页「归还进度」同一件包装（`focusPackage()`），右侧换成不裁切的 3D 循环袋，超期时显示超期说明；名字下面「会员等级 · 已归还 N 件」的胶囊按用户要求删掉了；「当前包装」卡的袋子换成用户的包装设计 `deposit-bag` |
 | `scripts/walk.mjs` | 开头先走引导，再截 `03-identity.png`（原来 `03-login.png` 的位置）并点「以消费者身份进入」，后面的编号不变 |
