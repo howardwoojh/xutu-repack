@@ -195,6 +195,7 @@ export function MapCanvas({
   return (
     <div
       ref={ref}
+      data-no-swipe={interactive || undefined}
       className={cx('relative overflow-hidden bg-[#edf3f8]', interactive && 'cursor-grab touch-none active:cursor-grabbing', className)}
       onPointerDown={down}
       onPointerMove={move}

@@ -120,7 +120,10 @@ export function Home() {
     <Page>
       <Scroll className="px-5 pb-4">
         <header className="flex items-center justify-between pt-2">
-          <Logo />
+          {/* 用户点名：点首页的 Logo 回到 App 最开始的主页面（身份选择） */}
+          <Link to="/identity" aria-label="续途，返回身份选择" className="-m-1 inline-flex rounded-full p-1">
+            <Logo />
+          </Link>
           <div className="flex items-center gap-2">
             <IconBtn label={`消息通知，${unread} 条未读`} to="/notifications">
               <Bell size={20} strokeWidth={1.6} />

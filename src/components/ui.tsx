@@ -179,6 +179,7 @@ export function SlideBtn({ children, onDone, disabled }: { children: ReactNode; 
       ref={track}
       type="button"
       disabled={disabled}
+      data-no-swipe
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

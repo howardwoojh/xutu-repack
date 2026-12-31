@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, type RefObject } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Gift, House, MapPin, ScanLine, UserRound } from 'lucide-react'
 import { cx, Toaster } from './ui'
 
@@ -53,15 +54,106 @@ function TabBar() {
   )
 }
 
+/**
+ * 往右滑返回上一页（用户点名要的）。手指和鼠标拖动都算。
+ * 页面上有返回箭头时等同于点它（各页自己的返回逻辑不变）；没有箭头的页面回到上一个浏览的页面。
+ * 不触发的情况：弹层打开时；从地图、滑动归还这类自己要横向拖动的地方起手（标了 data-no-swipe）；
+ * 从输入框起手；从已经横向滚动过的卡片排起手（那时往右滑是把它滚回去）。
+ */
+function useSwipeBack(ref: RefObject<HTMLDivElement | null>) {
+  const nav = useNavigate()
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let start: { x: number; y: number; t: number } | null = null
+
+    const allowed = (target: EventTarget | null) => {
+      if (!(target instanceof Element) || !el.contains(target)) return false
+      if (target.closest('[data-no-swipe], input, textarea, select, #overlay')) return false
+      for (let n: Element | null = target; n && n !== el; n = n.parentElement) {
+        if (n.scrollLeft > 0 && n.scrollWidth > n.clientWidth + 4) return false
+      }
+      return true
+    }
+    const begin = (x: number, y: number, target: EventTarget | null) => {
+      start = allowed(target) ? { x, y, t: performance.now() } : null
+    }
+    const goBack = () => {
+      const overlay = document.getElementById('overlay')
+      if (overlay && overlay.childElementCount > 0) return false
+      const back = el.querySelector<HTMLElement>('button[aria-label="返回"], a[aria-label="返回"]')
+      if (back) back.click()
+      else if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) nav(-1)
+      else return false
+      return true
+    }
+    /** 够长、够横、够快才算一次返回手势 */
+    const finish = (x: number, y: number) => {
+      const s = start
+      start = null
+      if (!s) return false
+      const dx = x - s.x
+      const dy = Math.abs(y - s.y)
+      if (dx < 72 || dy > dx * 0.6 || performance.now() - s.t > 900) return false
+      return goBack()
+    }
+
+    const touchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) { start = null; return }
+      begin(e.touches[0].clientX, e.touches[0].clientY, e.target)
+    }
+    const touchEnd = (e: TouchEvent) => {
+      const t = e.changedTouches[0]
+      if (t) finish(t.clientX, t.clientY)
+    }
+    const mouseDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button === 0) begin(e.clientX, e.clientY, e.target)
+    }
+    const mouseUp = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      const dragged = !!start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10
+      const went = finish(e.clientX, e.clientY)
+      if (!went && !dragged) return
+      // 鼠标拖完松开时，如果起点和终点落在同一个按钮或卡片上，浏览器还会补一次点击：吞掉它，
+      // 免得刚返回又点进去；拖得不够长没返回的，也不该算成点了一下卡片
+      const swallow = (c: Event) => { c.stopPropagation(); c.preventDefault() }
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      window.setTimeout(() => window.removeEventListener('click', swallow, true), 60)
+    }
+
+    // 电脑上用鼠标在卡片（链接、图片）上横拖，浏览器会当成“拖走这个链接”，手势就断了：手势进行中不让它拖
+    const noDrag = (e: DragEvent) => { if (start) e.preventDefault() }
+    const cancel = () => { start = null }
+
+    el.addEventListener('touchstart', touchStart, { passive: true })
+    el.addEventListener('touchend', touchEnd, { passive: true })
+    el.addEventListener('touchcancel', cancel, { passive: true })
+    el.addEventListener('pointerdown', mouseDown)
+    el.addEventListener('dragstart', noDrag)
+    window.addEventListener('pointerup', mouseUp)
+    return () => {
+      el.removeEventListener('touchstart', touchStart)
+      el.removeEventListener('touchend', touchEnd)
+      el.removeEventListener('touchcancel', cancel)
+      el.removeEventListener('pointerdown', mouseDown)
+      el.removeEventListener('dragstart', noDrag)
+      window.removeEventListener('pointerup', mouseUp)
+    }
+  }, [nav, ref])
+}
+
 /** Phone frame on desktop, edge-to-edge on a real phone. */
 export function Shell() {
   const { pathname } = useLocation()
+  const phone = useRef<HTMLDivElement>(null)
+  useSwipeBack(phone)
   const showTabs = TAB_ROUTES.includes(pathname)
   const darkTop = pathname === '/scan' || /^\/scan\/[^/]+\/confirm/.test(pathname)
   return (
     <div className="flex h-full justify-center sm:items-center sm:py-6">
       <div
         id="phone"
+        ref={phone}
         className="relative flex h-full w-full max-w-[430px] flex-col overflow-hidden bg-paper sm:h-[min(880px,100%)] sm:w-[402px] sm:rounded-[48px] sm:border-[6px] sm:border-ink sm:shadow-float"
       >
         <StatusBar dark={darkTop} />

@@ -10,8 +10,8 @@ for (const [name, w, h] of [['android-360', 360, 740], ['iphone-430', 430, 932],
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
   const page = await ctx.newPage()
   await page.goto(BASE)
+  await page.getByText('跳过').click()
   await page.getByRole('button', { name: '以消费者身份进入' }).click()
-  await page.getByText('跳过').click(); await page.getByText('进入续途').click()
   await page.goto(`${BASE}#/map`); await page.getByText('允许使用位置').click()
   for (const route of ['/', '/map', '/scan/RP-B-240817/info', '/rewards', '/impact/platform', '/packages/RP-B-240817', '/deposit', '/credit', '/deposit/new', '/community', '/profile', '/station/s01', '/scan']) {
     await page.goto(`${BASE}#${route}`); await page.waitForTimeout(350)

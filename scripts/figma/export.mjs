@@ -1,6 +1,7 @@
 // 把消费者端、商家端、快递公司端全部页面的第一屏导出成 Figma 插件（figma-xutu/code.js）和一组 SVG。
 // 用法：开发服务器运行时执行 BASE=http://127.0.0.1:<端口>/ node scripts/figma/export.mjs
-// 只导出手机第一屏里看得到的内容，下拉之后的内容不导出。
+// ROWS 里的页面各导出第一屏；另外自动导出每页的其他页签、别的数据状态、空状态，以及下拉后的完整长页。
+// SVG 按类别分文件夹写到 figma-xutu/svg/ 下。CHECK=目录 时另存 App 截图并打印没有照样翻译的效果，用来核对。
 import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { mkdir, readdir, rm } from 'node:fs/promises'
@@ -58,6 +59,41 @@ const ROWS = [
   ]],
 ]
 
+// 同一个页面换一份数据时的样子（消费者端）。<pkg_状态> <coupon_状态> 换成演示数据里处于该状态的编号
+const MORE = [
+  ['网点 · 点开网点卡', '/map', [(page) => page.locator('#phone button[aria-label^="演示驿站 · 梧桐里店"]').first()]],
+  ['网点详情 · 智能回收柜', '/station/s02'],
+  ['网点详情 · 社区回收站（容量有限）', '/station/s03'],
+  ['网点详情 · 便利店', '/station/s04'],
+  ['网点详情 · 邮政网点', '/station/s05'],
+  ['网点详情 · 驿站（已满）', '/station/s06'],
+  ['网点详情 · 便利店（已关闭）', '/station/s08'],
+  ['归还确认 · 自助回收柜', '/scan/<pending>/confirm/s02'],
+  ['包装详情 · 已发货', '/packages/<pkg_shipped>'],
+  ['包装详情 · 已签收', '/packages/<pkg_delivered>'],
+  ['包装详情 · 归还确认中', '/packages/<pkg_returning>'],
+  ['包装详情 · 已归还', '/packages/<pkg_returned>'],
+  ['包装详情 · 清洁中', '/packages/<pkg_cleaning>'],
+  ['包装详情 · 可再次投放', '/packages/<pkg_ready>'],
+  ['包装追踪 · 已发货', '/packages/<pkg_shipped>/tracking'],
+  ['包装追踪 · 归还确认中', '/packages/<pkg_returning>/tracking'],
+  ['包装追踪 · 已归还', '/packages/<pkg_returned>/tracking'],
+  ['优惠券详情 · 可使用', '/coupons/<coupon_unused>'],
+  ['优惠券详情 · 已使用', '/coupons/<coupon_used>'],
+  ['商品详情 · 已兑完', '/rewards/r12'],
+  ['商品详情 · 公益捐赠', '/rewards/r16'],
+  ['商家详情 · 山野集', '/partners/shanye'],
+  ['商家详情 · 栖木', '/partners/qimu'],
+  ['商家详情 · 青柠', '/partners/qingning'],
+]
+// 没有数据时的样子（消费者端）。先把演示数据里的包装、积分、优惠券、通知等清空再读
+const EMPTY = [
+  ['首页', '/'], ['我的包装', '/packages'], ['优惠券', '/coupons'], ['积分明细', '/points'], ['兑换', '/rewards'], ['回收记录', '/history'],
+  ['消息通知', '/notifications'], ['收藏的网点', '/favorites'], ['我的', '/profile'], ['扫码归还', '/scan'], ['环保贡献', '/impact'], ['环保成就', '/achievements'],
+  ['押金与免押', '/deposit'], ['包装不存在', '/packages/RP-B-000000'],
+  ['搜索网点 · 无结果', '/map/search', [async (page) => { await page.locator('#phone input').first().fill('不存在的地方'); return null }, 500]],
+]
+
 // route 为 null 时不跳转，直接读当前画面；click 是进页面后要先点一下的按钮（比如地图切到列表）
 async function capture(page, name, route, click, ids) {
   if (route != null) {
@@ -68,9 +104,9 @@ async function capture(page, name, route, click, ids) {
     if (click) {
       for (const step of Array.isArray(click) ? click : [click]) {
         if (typeof step === 'number') { await page.waitForTimeout(step); continue }
-        const target = typeof step === 'function' ? step(page, ids) : page.getByRole('button', { name: step }).first()
-        // 用元素自己的 click：按钮在第一屏以下时也不会把页面滚下去
-        await target.evaluate((el) => el.click())
+        const target = typeof step === 'function' ? await step(page, ids) : page.getByRole('button', { name: step }).first()
+        // 用元素自己的 click：按钮在第一屏以下时也不会把页面滚下去。函数步骤自己做完了动作就返回 null
+        if (target) await target.evaluate((el) => el.click())
       }
       await page.waitForTimeout(600)
       // 点击后弹出的临时提示（2.4 秒自动消失）不属于界面本身，等它消失再读
@@ -219,7 +255,7 @@ async function capture(page, name, route, click, ids) {
     const fx = []
     const note = (kind, el) => fx.push(`${kind} @ ${el.tagName.toLowerCase()}.${String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className).split(/\s+/).slice(0, 6).join('.')}`)
     const probe = (el, st, tag) => {
-      if (st.filter && st.filter !== 'none' && tag !== 'img' && !/^blur\([\d.]+px\)$/.test(st.filter)) note(`filter ${st.filter}`, el)
+      if (st.filter && st.filter !== 'none' && tag !== 'img' && !/^blur\([\d.]+px\)$/.test(st.filter) && !/url\(/.test(st.backgroundImage || '')) note(`filter ${st.filter}`, el)
       if (st.backdropFilter && st.backdropFilter !== 'none') note(`backdrop ${st.backdropFilter}`, el)
       if (st.mixBlendMode && st.mixBlendMode !== 'normal') note(`blend ${st.mixBlendMode}`, el)
       const mask = st.maskImage || st.webkitMaskImage
@@ -324,7 +360,8 @@ async function capture(page, name, route, click, ids) {
       const blur = (st.filter.match(/blur\(([\d.]+)px\)/) || [])[1]
       const bgm = st.backgroundImage && st.backgroundImage !== 'none' ? st.backgroundImage.match(/url\("?([^")]+)"?\)/) : null
       let bg = null
-      if (bgm) { const src = new URL(bgm[1], location.href).pathname; images.add(src); bg = { src, size: st.backgroundSize, pos: st.backgroundPosition } }
+      // 背景图上的滤镜（比如已关闭网点的建筑是灰色的）也做进图片里
+      if (bgm) { const path = new URL(bgm[1], location.href).pathname; const src = st.filter && st.filter !== 'none' && !blur ? `${path}#${st.filter}` : path; images.add(src); bg = { src, size: st.backgroundSize, pos: st.backgroundPosition } }
       const radius = [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius].map((v) => Math.min(num(v), Math.min(r.width, r.height) / 2))
       // 进度条上的斜纹（repeating-linear-gradient）：画成一组斜线
       const sm = (st.backgroundImage || '').match(/^repeating-linear-gradient\(([\d.]+)deg, (rgba?\([^)]+\)) 0px, rgba?\([^)]+\) ([\d.]+)px, rgba\(0, 0, 0, 0\) [\d.]+px, rgba\(0, 0, 0, 0\) ([\d.]+)px\)$/)
@@ -411,21 +448,20 @@ const page = await context.newPage()
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 
-// 以消费者身份进入并走完引导，路上把身份选择和引导页截下来
+// 走完开场引导，再以消费者身份进入，路上把引导页和身份选择截下来（App 里的顺序：引导 → 身份 → 主页）
 const entry = []
 await page.goto(BASE)
-await page.waitForURL(/identity/)
-await page.getByText('消费者', { exact: true }).first().click()
-entry.push(await capture(page, '身份选择', null))
-await page.getByRole('button', { name: '以消费者身份进入' }).click()
+await page.waitForURL(/welcome/)
 entry.push(await capture(page, '引导 1', null))
 await page.getByText('下一步', { exact: true }).first().click()
 entry.push(await capture(page, '引导 2', null))
 await page.getByText('下一步', { exact: true }).first().click()
 entry.push(await capture(page, '引导 3', null))
 await page.getByText('开始使用', { exact: true }).first().click()
-entry.push(await capture(page, '进入续途', null))
-await page.getByText('进入续途', { exact: true }).first().click(); await page.waitForTimeout(400)
+await page.waitForURL(/identity/)
+await page.getByText('消费者', { exact: true }).first().click()
+entry.push(await capture(page, '身份选择', null))
+await page.getByRole('button', { name: '以消费者身份进入' }).click(); await page.waitForTimeout(400)
 // 允许位置（网点页才会显示地图和网点）
 await page.goto(`${BASE}#/map`); await page.waitForTimeout(900)
 const locationSheet = await capture(page, '网点 · 位置授权', null)
@@ -435,36 +471,149 @@ await page.getByRole('button', { name: '允许使用位置' }).click(); await pa
 const ids = await page.evaluate(() => {
   const st = JSON.parse(localStorage.getItem('repack-demo-v2')).state
   const pending = st.packages.filter((p) => p.status === 'pending').sort((a, b) => (a.deliveredAt ?? 0) - (b.deliveredAt ?? 0))[0]
-  return { pending: pending.id, returned: (st.packages.find((p) => p.status === 'returned' && st.returns.some((r) => r.pkgId === p.id)) || st.packages.find((p) => p.status === 'returned') || {}).id || '', coupon: st.coupons[0] ? st.coupons[0].id : '' }
+  const more = {}
+  for (const p of st.packages) if (!more[`pkg_${p.status}`]) more[`pkg_${p.status}`] = p.id
+  for (const c of st.coupons) if (!more[`coupon_${c.status}`]) more[`coupon_${c.status}`] = c.id
+  return { ...more, pending: pending.id, returned: (st.packages.find((p) => p.status === 'returned' && st.returns.some((r) => r.pkgId === p.id)) || st.packages.find((p) => p.status === 'returned') || {}).id || '', coupon: st.coupons[0] ? st.coupons[0].id : '' }
 })
 console.log('ids', JSON.stringify(ids))
 
 const fill = (v) => v.replace(/<(\w+)>/g, (_, k) => ids[k])
 
+// 同一页的其他页签：找出第一屏里「一组按钮、其中一个是选中的」这种切换，逐个点开各导出一屏，再点回原来的
+async function variants(page, name, ids) {
+  const groups = await page.evaluate(() => {
+    const phone = document.getElementById('phone'); const base = phone.getBoundingClientRect()
+    phone.querySelectorAll('[data-xv]').forEach((b) => b.removeAttribute('data-xv'))
+    const btns = [...phone.querySelectorAll('button[aria-pressed]')].filter((b) => { const r = b.getBoundingClientRect(); return !b.closest('#overlay') && r.width > 0 && r.top >= base.top && r.bottom <= base.bottom })
+    const by = new Map()
+    for (const b of btns) { const k = b.parentElement; if (!by.has(k)) by.set(k, []); by.get(k).push(b) }
+    const out = []
+    for (const list of by.values()) {
+      if (list.length < 2 || list.filter((b) => b.getAttribute('aria-pressed') === 'true').length !== 1) continue
+      const gi = out.length
+      out.push(list.map((b, i) => { b.setAttribute('data-xv', `${gi}-${i}`); return { key: `${gi}-${i}`, on: b.getAttribute('aria-pressed') === 'true', label: (b.innerText || '').trim().split('\n')[0].replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '').slice(0, 14) } }))
+    }
+    return out
+  })
+  const shots = []
+  const press = async (key) => { const b = page.locator(`[data-xv="${key}"]`).first(); if (await b.count()) await b.evaluate((el) => el.click()) }
+  for (const g of groups) {
+    // 顶栏的角色切换（商家端 / 快递公司端）不算页签：整组跳过，连「点回原来的」也不做——点它会跳回这一端的默认页
+    if (g.some((it) => /^(商家端|快递公司端)$/.test(it.label))) continue
+    let pressed = false
+    for (const it of g) {
+      // 没有文字的（地图上的网点标记）不算页签
+      if (it.on || !it.label || shots.length >= 8) continue
+      await press(it.key); await page.waitForTimeout(450); pressed = true
+      await page.locator('[role="status"][aria-live="polite"]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+      shots.push(await capture(page, `${name} · ${it.label}`, null, null, ids))
+    }
+    const on = g.find((it) => it.on)
+    if (pressed && on) { await press(on.key); await page.waitForTimeout(300) }
+  }
+  return shots
+}
+
+// 下拉后的完整长页：把窗口拉高到内容不用滚动为止，再读一遍。内容本来就一屏放得下的返回 null
+async function longShot(page, name, ids) {
+  const rest = () => page.evaluate(() => {
+    let d = 0
+    for (const el of document.getElementById('phone').querySelectorAll('*')) {
+      if (el.closest('#overlay') || el.clientHeight < 120) continue
+      const oy = getComputedStyle(el).overflowY
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight - el.clientHeight > 8) d = Math.max(d, el.scrollHeight - el.clientHeight)
+    }
+    return d
+  })
+  let d = await rest()
+  if (d <= 8) return null
+  let h = 844
+  for (let i = 0; i < 4 && d > 2 && h < 7000; i += 1) { h = Math.min(7000, Math.ceil(h + d)); await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(400); d = await rest() }
+  const shot = await capture(page, name, null, null, ids)
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300)
+  return shot
+}
+
 // 先读完消费者端的行，再读商家端和快递公司端：进过 /biz 之后身份会被切走，消费者页面就打不开了。
-// 编号和排版仍然按 ROWS 的顺序。
+// 编号和排版仍然按 GROUPS 的顺序：ROWS 在前（编号不变），后面依次是页签、更多状态、空状态、长页。
 const isBiz = (i) => ROWS[i][1].some(([, route]) => route.startsWith('/biz'))
+const sideOf = (route) => (route.startsWith('/biz/courier') ? '快递公司端' : route.startsWith('/biz') ? '商家端' : '消费者端')
 const rowShots = []
-for (const row of ROWS.map((_, i) => i).sort((a, b) => isBiz(a) - isBiz(b))) {
+const tabs = { 消费者端: [], 商家端: [], 快递公司端: [] }
+const longs = { 消费者端: [], 商家端: [], 快递公司端: [] }
+const safely = async (what, fn) => { try { return await fn() } catch (e) { console.warn(`  ! ${what}: ${String(e.message || e).split('\n')[0]}`); await page.setViewportSize({ width: 390, height: 844 }); return null } }
+const more = []
+const order = ROWS.map((_, i) => i).sort((a, b) => isBiz(a) - isBiz(b))
+for (let k = 0; k < order.length; k += 1) {
+  const row = order[k]
   const [group, list] = ROWS[row]
   const shots = group === '进入' ? entry : group === '弹层-消费者端' ? [locationSheet] : []
-  for (const [name, route, click] of list) shots.push(await capture(page, name, fill(route), click, ids))
+  for (const [name, route, click] of list) {
+    shots.push(await capture(page, name, fill(route), click, ids))
+    if (group.startsWith('弹层')) continue
+    const side = sideOf(route)
+    const lg = await safely(`${name} 长页`, () => longShot(page, name, ids)); if (lg) longs[side].push(lg)
+    if (!click) { const vs = await safely(`${name} 页签`, () => variants(page, name, ids)); if (vs) tabs[side].push(...vs) }
+  }
   rowShots[row] = shots
+  // 消费者端的行读完、进商家端之前：读「更多状态」和身份选择的另外两种
+  if (!isBiz(row) && (k + 1 === order.length || isBiz(order[k + 1]))) {
+    for (const [name, route, click] of MORE) {
+      const r = fill(route)
+      if (r.includes('undefined')) { console.warn(`  ! ${name}: 演示数据里没有这种状态，跳过`); continue }
+      const sc = await safely(name, () => capture(page, name, r, click, ids)); if (sc) more.push(sc)
+    }
+    await page.goto(`${BASE}#/identity`); await page.waitForTimeout(700)
+    for (const who of ['商家', '快递公司']) {
+      const sc = await safely(`身份选择 ${who}`, async () => { await page.getByText(who, { exact: true }).first().click(); return capture(page, `身份选择 · ${who}`, null, null, ids) }); if (sc) more.push(sc)
+    }
+    await page.getByText('消费者', { exact: true }).first().click(); await page.getByRole('button', { name: '以消费者身份进入' }).click(); await page.waitForTimeout(500)
+  }
 }
+
+// 空状态：回到消费者身份，把演示数据清空后再读。只改这个临时浏览器里的数据，不影响别处
+await page.evaluate(() => {
+  localStorage.setItem('xutu-identity-v1', JSON.stringify({ state: { identity: 'consumer' }, version: 1 }))
+  const raw = JSON.parse(localStorage.getItem('repack-demo-v2'))
+  Object.assign(raw.state, { packages: [], ledger: [], returns: [], coupons: [], notices: [], favorites: [], appeals: [], depositLedger: [], invited: [] })
+  localStorage.setItem('repack-demo-v2', JSON.stringify(raw))
+})
+await page.goto(`${BASE}#/`); await page.reload(); await page.waitForTimeout(900)
+const empty = []
+for (const [name, route, click] of EMPTY) { const sc = await safely(`空状态 ${name}`, () => capture(page, name, route, click, ids)); if (sc) empty.push(sc) }
+{
+  // 没有允许使用位置时的网点页
+  await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('repack-demo-v2')); raw.state.locationGranted = false; localStorage.setItem('repack-demo-v2', JSON.stringify(raw)) })
+  await page.goto(`${BASE}#/`); await page.reload(); await page.waitForTimeout(600)
+  const sc = await safely('空状态 网点', () => capture(page, '网点 · 未允许使用位置', '/map', null, ids)); if (sc) empty.push(sc)
+}
+
+// 分组：名字、放进哪个文件夹、里面的界面
+const FOLDER = { 商家端: '2 商家端', 快递公司端: '3 快递公司端' }
+const GROUPS = ROWS.map(([group], row) => ({ group, folder: group.startsWith('弹层') ? '4 弹层' : FOLDER[group] || '1 消费者端', shots: rowShots[row] }))
+for (const side of ['消费者端', '商家端', '快递公司端']) GROUPS.push({ group: `页签-${side}`, folder: '5 页签和其他状态', shots: tabs[side] })
+GROUPS.push({ group: '更多状态', folder: '5 页签和其他状态', shots: more })
+GROUPS.push({ group: '空状态', folder: '6 空状态', shots: empty })
+for (const side of ['消费者端', '商家端', '快递公司端']) GROUPS.push({ group: `长页-${side}`, folder: '7 下拉后的完整长页', shots: longs[side] })
 
 const out = []
 let seq = 0
-for (let row = 0; row < ROWS.length; row += 1) {
-  const [group] = ROWS[row]
-  rowShots[row].forEach((sc, col) => {
+let rowNo = 0
+for (const g of GROUPS) {
+  if (!g.shots.length) continue
+  g.shots.forEach((sc, col) => {
     seq += 1
+    const no = String(seq).padStart(seq > 99 ? 3 : 2, '0')
     sc.title = sc.name
-    sc.name = `${String(seq).padStart(2, '0')} ${group} · ${sc.name}`
-    sc.file = `${String(seq).padStart(2, '0')}-${group}-${sc.title}`.replace(/\s*·\s*/g, '-').replace(/\s+/g, '')
-    sc.row = row; sc.col = col
+    sc.name = `${no} ${g.group} · ${sc.name}`
+    sc.file = `${no}-${g.group}-${sc.title}`.replace(/\s*·\s*/g, '-').replace(/[\\/:*?"<>|%（）()]/g, '').replace(/\s+/g, '')
+    sc.folder = g.folder
+    sc.row = rowNo; sc.col = col
     out.push(sc)
-    console.log('captured', sc.name)
+    console.log('captured', sc.name, sc.h > 845 ? `(${sc.h}px)` : '')
   })
+  rowNo += 1
 }
 
 // 图片：3D 物件是渲染出来的位图（WebP），Figma 只收 PNG，这里按显示尺寸的 3 倍转成 PNG
@@ -528,7 +677,12 @@ await writeFile(OUT, `/* 由 scripts/figma/export.mjs 生成，不要手改。 *
 // 每个界面再写一份 SVG：Illustrator 直接打开，也可以拖进 Figma
 const SVG_DIR = new URL('../../figma-xutu/svg/', import.meta.url)
 await mkdir(SVG_DIR, { recursive: true })
-for (const f of await readdir(SVG_DIR)) if (f.endsWith('.svg')) await rm(new URL(f, SVG_DIR))
-for (const sc of out) await writeFile(new URL(`${sc.file}.svg`, SVG_DIR), toSvg(sc, images))
+// 这个目录完全由本脚本生成：先清空（含子文件夹）再写，免得留下改过名的旧文件
+for (const f of await readdir(SVG_DIR, { withFileTypes: true })) if (f.isDirectory() || f.name.endsWith('.svg')) await rm(new URL(f.name, SVG_DIR), { recursive: true })
+for (const sc of out) {
+  const dir = new URL(`${encodeURIComponent(sc.folder)}/`, SVG_DIR)
+  await mkdir(dir, { recursive: true })
+  await writeFile(new URL(`${encodeURIComponent(sc.file)}.svg`, dir), toSvg(sc, images))
+}
 console.log('layers', JSON.stringify(count), 'images', Object.keys(images).length, 'size', Math.round((JSON.stringify(data).length + plugin.length) / 1024), 'KB')
 console.log('errors:', errors.length ? errors : 'none')

@@ -1,4 +1,4 @@
-// 身份选择：App 打开后的第一个页面。
+// 身份选择：开场引导之后的页面，选完直接进对应身份的主页。
 // 之后可以从消费者端「我的 → 切换身份」或 B 端顶栏左上角回到这里。
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -6,17 +6,20 @@ import { Check } from 'lucide-react'
 import { Art3D, Logo, type Art3DName } from '../components/art'
 import { Btn, cx, Footer, Page, Pill, Scroll } from '../components/ui'
 import { homeOf, IDENTITIES, identityLabel, useIdentity, type Identity } from '../store/useIdentity'
+import { useStore } from '../store/useStore'
 
 const ART: Record<Identity, Art3DName> = { consumer: 'consumer', merchant: 'store', courier: 'van' }
 
 export function IdentityPage() {
   const current = useIdentity((s) => s.identity)
   const choose = useIdentity((s) => s.choose)
+  const onboarded = useStore((s) => s.completeOnboarding)
   const nav = useNavigate()
   const [picked, setPicked] = useState<Identity>(current ?? 'consumer')
 
   const enter = () => {
     choose(picked)
+    onboarded() // 选了身份就直接进主页，不再绕回引导
     nav(homeOf(picked), { replace: true })
   }
 

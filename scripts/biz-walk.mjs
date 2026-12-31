@@ -19,7 +19,9 @@ async function enter(viewport) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(BASE)
-  await page.waitForURL(/#\/identity$/) // 第一次打开，任何地址都先到身份选择
+  await page.waitForURL(/#\/welcome$/) // 打开先是开场引导
+  await page.getByText('跳过').click()
+  await page.waitForURL(/#\/identity$/) // 引导之后到身份选择
   return { ctx, page }
 }
 

@@ -5,13 +5,13 @@
 ## 用户的要求
 
 1. 把「商家端 / 快递公司端」整合进现有的续途 App（消费者端原型），三端是同一个 App，不是独立后台。
-2. App 一打开就能选择身份（消费者 / 商家 / 快递公司）。
+2. App 一打开就能选择身份（消费者 / 商家 / 快递公司）。之后用户又点名了打开的顺序：开场引导 → 选择身份 → 对应身份的主页。
 
 ## 现在的状态
 
 两件事的第一版都已经在 `repack/` 里实现并通过验证：
 
-- 打开 App 先到身份选择页 `/identity`。选消费者走原有流程（引导页 → 首页），选商家进 `/biz/merchant`，选快递公司进 `/biz/courier`。身份会记住，下次打开直接进对应的一端。
+- 打开 App 先看开场引导 `/welcome`（三屏，三种身份都一样），再到身份选择页 `/identity`，选完直接进对应的主页：消费者 `/`，商家 `/biz/merchant`，快递公司 `/biz/courier`。直接打开网址时每次都从引导开始（`src/main.tsx`），身份选择页会默认选中上次的身份；在某一页上刷新则留在那一页。原来引导之后的「演示账号 / 进入续途」一页已删。
 - 商家端 4 个底部 Tab：总览、订单、资产、我的。快递公司端 4 个：任务、扫码、网点、数据。顶栏的分段控件可以在两端之间切换，左上角按钮回到身份选择页。
 - 消费者端「我的」里的入口改成了「切换身份」。之后「我的」页按用户给的参考图整页重新设计并精简过（浅色底、居中的圆形头像（3D 人物 `avatar`）、三个入口、当前包装卡、横向滑动的回收记录、两组入口），细节见 `AGENTS.md`。
 - 视觉和品牌已经统一（用户确认过方向）：全 App 一套颜色变量，续途蓝 #1D6FD6、底色 #F7F9FC、白卡加 1px 边框、圆角 16；界面上的 RE:PACK 全部改成了续途。细节见 `AGENTS.md` 的「设计规范」。
@@ -58,9 +58,11 @@
 | `src/pages/biz/Courier.tsx`、`src/pages/biz/kit.tsx` | 快递公司端：扫码页取景框里换成用户的包装设计 `deposit-bag`；网点页占用条末端加了小货车标志（`Bar` 新增 `rider`）；状态图标后面带一个英文词（`StatusIcon` 新增 `en`，对照表 `EN`） |
 | `scripts/3d/render.py`、`public/3d/*.webp` | 全部袋子统一成用户的包装设计 `pack_bag_v4()`：旧的通用袋子和 v1、v2 两版模型已删，重新渲染了 21 张图（`bag` `bag-white` `pack-bag` `pack-track` `clean` `consumer` `bags` `return` `hero-home` `hero-merchant` `hero-courier` 和 10 张 `track-*`），文件名和尺寸不变，界面代码不用改 |
 | `src/components/ui.tsx` | `StationPill`：网点状态标签只写英文名（Available / Limited / Full / Closed），不再带中文 |
+| `src/components/Shell.tsx`、`src/pages/Home.tsx`、`src/components/ui.tsx`、`src/components/MapCanvas.tsx` | 用户点名的两处交互：首页左上角 Logo 加了链接，点了回身份选择页 `/identity`；全 App 往右滑返回上一页（`Shell.tsx` 新增 `useSwipeBack`，挂在 `#phone` 上）。`SlideBtn` 和可拖动的地图加了 `data-no-swipe`，在它们上面拖不算返回。规则见 `AGENTS.md` |
+| `src/main.tsx`、`src/App.tsx`、`src/pages/Onboarding.tsx`、`src/pages/Identity.tsx`，6 个脚本 | 用户点名的打开顺序：开场引导 → 选择身份 → 对应身份的主页。`main.tsx` 把空地址换成 `#/welcome`；`/welcome` 移到身份守卫外面，`RequireIdentity` 改为送到 `/welcome`；`Onboarding.tsx` 删掉演示账号那一页，「跳过」「开始使用」都去 `/identity`；`Identity.tsx` 点进入时一并记为已看过引导。`walk` `sizes` `ops-walk` `biz-walk` `figma/export` `export-figma-blueprints` 的进入步骤跟着改了 |
 | `src/pages/Profile.tsx` | 「我的」页「当前包装」卡改成和首页「归还进度」同一件包装（`focusPackage()`），右侧换成不裁切的 3D 循环袋，超期时显示超期说明；名字下面「会员等级 · 已归还 N 件」的胶囊按用户要求删掉了；「当前包装」卡的袋子换成用户的包装设计 `deposit-bag` |
-| `scripts/walk.mjs` | 开头先截 `00-identity.png` 并点「以消费者身份进入」，后面的编号不变 |
-| `scripts/sizes.mjs`、`scripts/ops-walk.mjs` | 进入时先点「以消费者身份进入」 |
+| `scripts/walk.mjs` | 开头先走引导，再截 `03-identity.png`（原来 `03-login.png` 的位置）并点「以消费者身份进入」，后面的编号不变 |
+| `scripts/sizes.mjs`、`scripts/ops-walk.mjs` | 进入时先点引导页的「跳过」，再点「以消费者身份进入」 |
 | `scripts/export-figma-blueprints.mjs` | 清空 localStorage 后写入消费者身份，截取顺序和结果不变 |
 
 统一视觉和品牌：
@@ -91,12 +93,12 @@
 
 ```tsx
 <Route element={<Shell />}>
+  <Route path="/welcome" element={<Welcome />} />   {/* 开场引导，看完去 /identity */}
   <Route path="/identity" element={<IdentityPage />} />
-  <Route element={<RequireIdentity />}>          {/* 没选身份 → /identity */}
+  <Route element={<RequireIdentity />}>          {/* 没选身份 → /welcome */}
     <Route path="/biz/:role?/:tab?" element={…<Biz />…} />
     <Route path="/ops" element={…<Ops />…} />
     <Route element={<RequireConsumer />}>        {/* 商家、快递公司 → /biz/<角色> */}
-      <Route path="/welcome" element={<Welcome />} />
       <Route element={<RequireOnboarded />}>
         {/* 原有的全部消费者端路由，未改动 */}
       </Route>
@@ -134,7 +136,7 @@
 
 消费者端的规则见 `AGENTS.md` 的「不能破坏的业务规则」。B 端和身份另有这些，都有测试覆盖：
 
-- 没选身份时任何地址都先到身份选择页；身份选择页要保留「演示原型，不做真实身份验证」的说明。
+- 没选身份时任何地址都先到开场引导，引导之后是身份选择页；身份选择页要保留「演示原型，不做真实身份验证」的说明。
 - 选袋校验推荐能装下的最小码；装不下的码禁用并给出原因；禁寄品或超过 L 码的整单禁用。
 - 一单只能绑一只袋；库存不够不能绑。
 - 扫码只做识别，点确认才改变袋子状态。收袋 → 入库 → 质检不能跳步。

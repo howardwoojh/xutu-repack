@@ -30,10 +30,10 @@ const DemoConsole = lazy(() => import('./pages/Profile').then((module) => ({ def
 const Ops = lazy(() => import('./pages/Ops').then((module) => ({ default: module.Ops })))
 const Biz = lazy(() => import('./pages/Biz').then((module) => ({ default: module.Biz })))
 
-/** 还没选身份时，任何地址都先到身份选择页。 */
+/** 还没选身份时，任何地址都先从开场引导开始（引导看完到身份选择页）。 */
 function RequireIdentity() {
   const identity = useIdentity((s) => s.identity)
-  return identity ? <Outlet /> : <Navigate to="/identity" replace />
+  return identity ? <Outlet /> : <Navigate to="/welcome" replace />
 }
 
 /** 消费者端页面只对消费者身份开放；商家和快递公司会被送回各自的首页。 */
@@ -51,6 +51,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
+        {/* 打开 App 的顺序（用户点名）：开场引导 → 选择身份 → 对应身份的主页 */}
+        <Route path="/welcome" element={<Welcome />} />
         <Route path="/identity" element={<IdentityPage />} />
         <Route element={<RequireIdentity />}>
           {/* 续途 B 端：商家端 / 快递公司端，各 4 个底部 Tab */}
@@ -60,7 +62,6 @@ export default function App() {
           <Route path="/ops" element={<Suspense fallback={<div className="h-full bg-paper" />}><Ops /></Suspense>} />
 
           <Route element={<RequireConsumer />}>
-            <Route path="/welcome" element={<Welcome />} />
             <Route element={<RequireOnboarded />}>
               <Route path="/" element={<Home />} />
               <Route path="/notifications" element={<Notifications />} />

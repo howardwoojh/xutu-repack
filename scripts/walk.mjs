@@ -27,15 +27,13 @@ const balance = async () => {
 }
 const log = (...a) => console.log(...a)
 
-// identity, then onboarding
-await go('/')
-await page.waitForTimeout(350)
-await page.screenshot({ path: `${out}00-identity.png` })
-await page.getByRole('button', { name: '以消费者身份进入' }).click()
+// onboarding, then identity, then home
+await page.goto(BASE)
+await page.waitForURL(/#\/welcome$/)
 await shot('welcome-1')
 await tap('下一步'); await tap('下一步'); await shot('welcome-3')
-await tap('开始使用'); await shot('login')
-await tap('进入续途')
+await tap('开始使用'); await page.waitForURL(/#\/identity$/); await shot('identity')
+await page.getByRole('button', { name: '以消费者身份进入' }).click()
 await shot('home')
 await page.evaluate(() => document.querySelector('.overflow-y-auto').scrollTo(0, 620)); await shot('home-2')
 await page.evaluate(() => document.querySelector('.overflow-y-auto').scrollTo(0, 1400)); await shot('home-3')

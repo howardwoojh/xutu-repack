@@ -306,7 +306,7 @@ page.on('pageerror', (error) => errors.push(error.message))
 await page.goto(BASE)
 await page.evaluate(() => {
   localStorage.clear()
-  // 身份选择页在 /welcome 之前；这里固定为消费者，保持原有的截取顺序
+  // 固定为消费者身份，保持原有的截取顺序（引导页之后才是身份选择页）
   localStorage.setItem('xutu-identity-v1', JSON.stringify({ state: { identity: 'consumer' }, version: 1 }))
 })
 await page.reload()
@@ -319,7 +319,7 @@ for (let index = 0; index < screens.length; index += 1) {
     await page.getByText('下一步', { exact: false }).first().click()
     await page.getByText('下一步', { exact: false }).first().click()
     await page.getByText('开始使用', { exact: false }).first().click()
-    await page.getByText('进入续途', { exact: false }).first().click()
+    await page.getByRole('button', { name: '以消费者身份进入' }).click()
     await page.waitForTimeout(200)
     await page.evaluate(() => {
       const raw = localStorage.getItem('repack-demo-v2')

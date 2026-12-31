@@ -19,9 +19,9 @@ async function enter(viewport) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(BASE)
-  await page.getByRole('button', { name: '以消费者身份进入' }).click()
   await page.getByText('跳过').click()
-  await page.getByText('进入续途').click()
+  await page.getByRole('button', { name: '以消费者身份进入' }).click()
+  await page.waitForURL(/#\/$/)
   await page.goto(`${BASE}#/ops`)
   return { ctx, page }
 }

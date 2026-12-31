@@ -1,5 +1,5 @@
 // 续途 App 设计稿导入（Figma 插件主体）。数据在文件开头的 XUTU 里，由 scripts/figma/export.mjs 生成。
-// 只画 App 的界面本身：每个界面一个 390×844 的画框，里面全是可编辑的原生图层（画框、文字、矢量、图片填充）。
+// 只画 App 的界面本身：每个界面一个画框（一屏是 390×844，长页更高），里面全是可编辑的原生图层（画框、文字、矢量、图片填充）。
 // 不删除、不修改文件里已有的任何东西。
 ;(async function () {
   var GAP = 80
@@ -211,6 +211,14 @@
       startX = right === null ? 0 : right + 400
     }
 
+    // 每排的高度取这一排里最高的界面（长页比一屏高得多），一排排往下摆
+    var rowH = {}
+    var rowY = {}
+    var maxRow = 0
+    XUTU.screens.forEach(function (sc0) { rowH[sc0.row] = Math.max(rowH[sc0.row] || 0, sc0.h); if (sc0.row > maxRow) maxRow = sc0.row })
+    var yy = startY
+    for (var rr = 0; rr <= maxRow; rr++) { rowY[rr] = yy; yy += (rowH[rr] || 0) + ROW_GAP }
+
     var made = []
     for (var s = 0; s < XUTU.screens.length; s++) {
       var sc = XUTU.screens[s]
@@ -219,7 +227,7 @@
       frame.name = sc.name
       frame.resize(sc.w, sc.h)
       frame.x = startX + sc.col * (sc.w + GAP)
-      frame.y = startY + sc.row * (sc.h + ROW_GAP)
+      frame.y = rowY[sc.row]
       frame.fills = sc.bg ? [solid(sc.bg)] : []
       frame.clipsContent = true
       for (var q = 0; q < sc.tree.length; q++) build(sc.tree[q], frame)
